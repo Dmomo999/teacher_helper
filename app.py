@@ -2,11 +2,24 @@ import streamlit as st
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 import io
 import zipfile
+import os
+import urllib.request
 
 # 网页配置
 st.set_page_config(page_title="作业拼图加水印助手", layout="centered")
 st.title("🌟 课后作业拼图加水印助手 🌟")
-st.write("欢迎使用！本版本已开启【极速防崩溃优化】，上传高清大图也绝不卡顿、不报错。")
+st.write("欢迎使用！本版本已开启【极速防崩溃】与【自动下载中文字体】功能。")
+
+# --- 核心优化：自动下载免费中文字体 ---
+font_path = "ZCOOLKuaiLe-Regular.ttf"
+if not os.path.exists(font_path):
+    with st.spinner("正在为您初始化中文字体组件，请稍候（仅需几秒）..."):
+        try:
+            # 从 Google Fonts 镜像自动下载免费可商用的“快乐体”中文字体
+            url = "https://github.com/google/fonts/raw/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf"
+            urllib.request.urlretrieve(url, font_path)
+        except Exception as e:
+            st.warning(f"⚠️ 自动字体下载失败，水印可能会无法显示。错误原因: {e}")
 
 # 1. 名字配置区域
 st.subheader("第一步：填写学生名单")
@@ -24,9 +37,6 @@ uploaded_files = st.file_uploader(
     type=["jpg", "png", "jpeg"],
     accept_multiple_files=True
 )
-
-# 3. 字体配置
-font_path = "font.ttf"
 
 # 4. 开始处理
 if uploaded_files:
@@ -73,7 +83,7 @@ if uploaded_files:
                 img1 = ImageOps.exif_transpose(img1)
                 img2 = ImageOps.exif_transpose(img2)
                 
-                # 【核心防崩溃优化】如果图片宽度大于 1200 像素，等比例缩放到 1200 像素
+                # 【防崩溃优化】限制最大宽度 1200 像素
                 MAX_WIDTH = 1200
                 if img1.width > MAX_WIDTH:
                     h1 = int(img1.height * (MAX_WIDTH / img1.width))
@@ -96,8 +106,9 @@ if uploaded_files:
                 
                 # 绘制水印
                 draw = ImageDraw.Draw(combined_img)
-                font_size = int(target_width * 0.12)  # 水印比例微调
+                font_size = int(target_width * 0.12)  # 水印比例大小
                 
+                # 尝试加载下载的中文字体
                 try:
                     font = ImageFont.truetype(font_path, font_size)
                 except:
@@ -118,7 +129,7 @@ if uploaded_files:
                 
                 # 转为字节流
                 img_byte_arr = io.BytesIO()
-                combined_img.save(img_byte_arr, format='JPEG', quality=85) # 质量设为 85% 再次瘦身
+                combined_img.save(img_byte_arr, format='JPEG', quality=85)
                 img_data = img_byte_arr.getvalue()
                 
                 output_images.append((f"{i+1:02d}_{student_name}_反馈.jpg", img_data))
